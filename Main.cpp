@@ -1,21 +1,10 @@
 #include "shader.h"
 #include "basic_camera.h" 
 #include "Cube.h"
-#include "cone.h"
-#include "capsule.h"
-#include "cylinder.h"
-#include "pyramid.h"
-#include "sphere.h"
-#include "torus.h"
-#include "stb_image.h"
-#include "texture_loader.h"
-#include "textured_capsule.h"
-#include "textured_cube.h"
-#include "textured_sphere.h "
-#include "Bed.h"  
-#include "BedsideTable.h"
+#include "Table.h"
+#include "Chair.h"
 #include "Boundary.h"
-
+#include "Monitor.h"
 #include "Boilerplate.h"
 #include "Lamp.h"
 #include "Window.h"
@@ -34,7 +23,6 @@ const unsigned int SCR_HEIGHT = 960;
 BasicCamera camera(glm::vec3(0.0f, 1.5f, 5.0f));
 
 // --- STATE VARIABLES ---
-
 bool lightOn = true;          // Key L
 bool fanOn = false;           // Key G
 float fanAngle = 0.0f;
@@ -59,14 +47,13 @@ bool specularOn = true;           // Key 7
 Shader* ourShader = nullptr;
 Cube* cube = nullptr;
 Boundary* room = nullptr;
-Bed* masterBed = nullptr;
-Bed* guestBed = nullptr;         // Second bed
-
-BedsideTable* bedsideTable = nullptr;
-
+Table* teacherTable = nullptr;
+Chair* teacherChair = nullptr;
+Table* studentTable = nullptr;
+Chair* studentChair = nullptr;
+Monitor* monitor = nullptr;
 Lamp* ceilingLamp = nullptr;
-Lamp* bedsideLamp = nullptr;
-Window* bedroomWindow = nullptr;
+Window* classroomWindow = nullptr;
 
 void printUsage() {
     cout << "=== CAMERA CONTROLS ===" << endl;
@@ -78,7 +65,7 @@ void printUsage() {
     cout << endl;
     cout << "=== OBJECT CONTROLS ===" << endl;
     cout << "G - Toggle fan" << endl;
-    cout << "L - Rotate ceiling lamp" << endl;
+    cout << "H - Rotate ceiling lamp" << endl;
     cout << "P - Swing ceiling lamp" << endl;
     cout << "SPACE - Toggle door" << endl;
     cout << endl;
@@ -86,7 +73,6 @@ void printUsage() {
     cout << "1 - Toggle Directional Light" << endl;
     cout << "2 - Toggle Point Lights" << endl;
     cout << "3 - Toggle Spot Light" << endl;
-
     cout << endl;
     cout << "=== LIGHT COMPONENT CONTROLS ===" << endl;
     cout << "5 - Toggle Ambient" << endl;
@@ -101,25 +87,17 @@ void setup() {
     ourShader = new Shader("vertexShader.vs", "fragmentShader.fs");
     cube = new Cube();
     room = new Boundary();
-
-    // Create beds - larger than tables
-    // Master bed - king size
-    masterBed = new Bed(2.5f, 2.2f, 0.8f,
-        glm::vec3(0.95f, 0.93f, 0.9f),   // Cream mattress
-        glm::vec3(0.45f, 0.25f, 0.15f));  // Mahogany frame
-
-    // Guest bed - queen size
-    guestBed = new Bed(2.0f, 1.8f, 0.8f,
-        glm::vec3(0.9f, 0.92f, 0.95f),    // Light blue-tinted mattress
-        glm::vec3(0.55f, 0.35f, 0.18f));   // Oak frame
-
-    // Bedside chair
-    bedsideTable = new BedsideTable(0.6f, 0.6f, 0.45f, glm::vec3(0.35f, 0.25f, 0.18f));
-
-  
+    // Teacher's desk - rich dark mahogany wood
+    teacherTable = new Table(2.5f, 1.2f, 0.8f, glm::vec3(0.35f, 0.18f, 0.1f));
+    // Teacher's chair - dark walnut with hint of red
+    teacherChair = new Chair(0.6f, 0.6f, 0.5f, glm::vec3(0.25f, 0.12f, 0.08f));
+    // Student desks - lighter oak wood tone
+    studentTable = new Table(1.2f, 0.8f, 0.75f, glm::vec3(0.72f, 0.53f, 0.35f));
+    // Student chairs - natural beech wood
+    studentChair = new Chair(0.5f, 0.5f, 0.45f, glm::vec3(0.8f, 0.65f, 0.45f));
+    monitor = new Monitor();
     ceilingLamp = new Lamp();
-    bedsideLamp = new Lamp();  // Additional lamp for bedside
-    bedroomWindow = new Window();
+    classroomWindow = new Window();
 
     printUsage();
 }
@@ -139,13 +117,14 @@ void setupLighting(Shader& shader, glm::vec3 viewPos) {
     shader.setBool("specularOn", specularOn);
 
     // Directional Light (sunlight coming through window - from left side)
+    // Window is on left wall (x = -5), so light direction points into room (+X, slightly down)
     shader.setVec3("directionalLight.direction", glm::vec3(1.0f, -0.3f, 0.2f));
     shader.setVec3("directionalLight.ambient", glm::vec3(0.2f, 0.2f, 0.25f));
     shader.setVec3("directionalLight.diffuse", glm::vec3(0.8f, 0.8f, 0.7f));
     shader.setVec3("directionalLight.specular", glm::vec3(0.5f, 0.5f, 0.4f));
 
     // Point Light 0 - Ceiling lamp position
-    shader.setVec3("pointLights[0].position", glm::vec3(0.0f, 3.2f, 0.0f));
+    shader.setVec3("pointLights[0].position", glm::vec3(1.5f, 3.2f, 1.0f));
     shader.setVec3("pointLights[0].ambient", glm::vec3(0.1f, 0.1f, 0.08f));
     shader.setVec3("pointLights[0].diffuse", glm::vec3(0.8f, 0.75f, 0.6f));
     shader.setVec3("pointLights[0].specular", glm::vec3(0.5f, 0.5f, 0.4f));
@@ -153,17 +132,17 @@ void setupLighting(Shader& shader, glm::vec3 viewPos) {
     shader.setFloat("pointLights[0].k_l", 0.09f);
     shader.setFloat("pointLights[0].k_q", 0.032f);
 
-    // Point Light 1 - Bedside lamp (near master bed)
-    shader.setVec3("pointLights[1].position", glm::vec3(-1.5f, 1.5f, -1.5f));
+    // Point Light 1 - Front left corner
+    shader.setVec3("pointLights[1].position", glm::vec3(-3.0f, 3.0f, -3.0f));
     shader.setVec3("pointLights[1].ambient", glm::vec3(0.08f, 0.08f, 0.1f));
-    shader.setVec3("pointLights[1].diffuse", glm::vec3(0.7f, 0.65f, 0.55f));
-    shader.setVec3("pointLights[1].specular", glm::vec3(0.4f, 0.4f, 0.35f));
+    shader.setVec3("pointLights[1].diffuse", glm::vec3(0.5f, 0.5f, 0.6f));
+    shader.setVec3("pointLights[1].specular", glm::vec3(0.3f, 0.3f, 0.4f));
     shader.setFloat("pointLights[1].k_c", 1.0f);
     shader.setFloat("pointLights[1].k_l", 0.09f);
     shader.setFloat("pointLights[1].k_q", 0.032f);
 
-    // Point Light 2 - Corner light
-    shader.setVec3("pointLights[2].position", glm::vec3(3.0f, 2.5f, 2.5f));
+    // Point Light 2 - Front right corner
+    shader.setVec3("pointLights[2].position", glm::vec3(3.0f, 3.0f, -3.0f));
     shader.setVec3("pointLights[2].ambient", glm::vec3(0.08f, 0.08f, 0.1f));
     shader.setVec3("pointLights[2].diffuse", glm::vec3(0.5f, 0.5f, 0.6f));
     shader.setVec3("pointLights[2].specular", glm::vec3(0.3f, 0.3f, 0.4f));
@@ -172,7 +151,7 @@ void setupLighting(Shader& shader, glm::vec3 viewPos) {
     shader.setFloat("pointLights[2].k_q", 0.032f);
 
     // Point Light 3 - Back center
-    shader.setVec3("pointLights[3].position", glm::vec3(-2.0f, 2.5f, 2.5f));
+    shader.setVec3("pointLights[3].position", glm::vec3(0.0f, 3.0f, 3.0f));
     shader.setVec3("pointLights[3].ambient", glm::vec3(0.08f, 0.08f, 0.1f));
     shader.setVec3("pointLights[3].diffuse", glm::vec3(0.5f, 0.5f, 0.6f));
     shader.setVec3("pointLights[3].specular", glm::vec3(0.3f, 0.3f, 0.4f));
@@ -180,13 +159,13 @@ void setupLighting(Shader& shader, glm::vec3 viewPos) {
     shader.setFloat("pointLights[3].k_l", 0.09f);
     shader.setFloat("pointLights[3].k_q", 0.032f);
 
-    // Spot Light - Reading light near bed
-    shader.setVec3("spotLight.position", glm::vec3(-2.0f, 2.0f, -1.5f));
-    shader.setVec3("spotLight.direction", glm::vec3(0.2f, -0.5f, -0.5f));
-    shader.setFloat("spotLight.cutOff", glm::cos(glm::radians(20.0f)));
+    // Spot Light - Teacher's desk spotlight
+    shader.setVec3("spotLight.position", glm::vec3(0.0f, 3.5f, -3.5f));
+    shader.setVec3("spotLight.direction", glm::vec3(0.0f, -1.0f, -0.3f));
+    shader.setFloat("spotLight.cutOff", glm::cos(glm::radians(25.0f)));
     shader.setVec3("spotLight.ambient", glm::vec3(0.05f, 0.05f, 0.05f));
-    shader.setVec3("spotLight.diffuse", glm::vec3(0.9f, 0.85f, 0.75f));
-    shader.setVec3("spotLight.specular", glm::vec3(0.6f, 0.6f, 0.5f));
+    shader.setVec3("spotLight.diffuse", glm::vec3(0.9f, 0.9f, 0.8f));
+    shader.setVec3("spotLight.specular", glm::vec3(0.7f, 0.7f, 0.6f));
     shader.setFloat("spotLight.k_c", 1.0f);
     shader.setFloat("spotLight.k_l", 0.07f);
     shader.setFloat("spotLight.k_q", 0.017f);
@@ -211,29 +190,39 @@ void update(GLFWwindow* window, float deltaTime) {
 
 // Helper function to draw the entire scene
 void drawScene(Shader& shader, glm::mat4 identity) {
-    //  ROOM (Floor and Walls)
+    // 1. ROOM (Floor and Walls)
     room->drawRoom(shader, identity);
 
-    //  WINDOW on Left Wall
-    bedroomWindow->draw(shader, identity, -4.95f, 1.5f, 0.0f, 0.0f, 90.0f, 0.0f);
+    // 2. WINDOW on Left Wall
+    classroomWindow->draw(shader, identity, -4.95f, 1.0f, 0.0f, 0.0f, 90.0f, 0.0f);
 
+    // 3. CLASSROOM SETUP
+    // Teacher's desk at front
+    teacherTable->draw(shader, identity, -1.25f, 0.0f, -4.0f, 0.0f, 0.0f, 0.0f);
+    monitor->draw(shader, identity, 1.0f, 0.8f, -3.0f, 0.0f, 0.0f, 0.0f);
+    teacherChair->draw(shader, identity, 0.40f, 0.0f, -4.3f, 0.0f, 180.0f, 0.0f);
 
-    // Master bed at back of room
-    masterBed->draw(shader, identity, -1.5f, 0.0f, 1.5f, 0.0f, 0.0f, 0.0f);
+    // Student desks - Row 1
+    float row1Z = -2.0f;
+    float row2Z = 0.5f;
+    float spacing = 1.8f;
+    float startX = -2.5f;
 
+    // Row 1 - 3 desks
+    for (int i = 0; i < 3; i++) {
+        float xPos = startX + i * spacing;
+        studentTable->draw(shader, identity, xPos, 0.0f, row1Z, 0.0f, 0.0f, 0.0f);
+        studentChair->draw(shader, identity, xPos + 0.35f, 0.0f, row1Z + 0.9f, 0.0f, 0.0f, 0.0f);
+    }
 
+    // Row 2 - 3 desks (behind row 1)
+    for (int i = 0; i < 3; i++) {
+        float xPos = startX + i * spacing;
+        studentTable->draw(shader, identity, xPos, 0.0f, row2Z, 0.0f, 0.0f, 0.0f);
+        studentChair->draw(shader, identity, xPos + 0.35f, 0.0f, row2Z + 0.9f, 0.0f, 0.0f, 0.0f);
+    }
 
-
-    // Bedside table next to master bed
-    bedsideTable = new BedsideTable(0.5f, 0.4f, 0.6f, glm::vec3(0.55f, 0.35f, 0.18f));
-    // Bedside table next to master bed (on the left side)
-    bedsideTable->draw(shader, identity, -2.1f, 0.0f, 1.5f, 0.0f, 0.0f, 0.0f);
-
-
-
-
-
-    // 5. CEILING FAN
+    // 4. CEILING FAN
     glm::mat4 fanBase = glm::translate(identity, glm::vec3(0.0f, 3.5f, 0.0f));
     cube->draw(shader, fanBase, -0.1f, 0.0f, -0.1f, 0.0f, fanAngle, 0.0f, 0.2f, 0.5f, 0.2f, glm::vec3(0.15f, 0.15f, 0.18f));
 
@@ -245,7 +234,7 @@ void drawScene(Shader& shader, glm::mat4 identity) {
     cube->draw(shader, bladeCenter, 0.0f, 0.0f, -0.1f, 0.0f, 180.0f, 0.0f, 0.2f, 0.05f, 1.5f, bladeColor);
     cube->draw(shader, bladeCenter, -0.1f, 0.0f, 0.0f, 0.0f, 270.0f, 0.0f, 0.2f, 0.05f, 1.5f, bladeColor);
 
-    // 6. DOOR (Animating with Frame and Handle)
+    // 5. DOOR (Animating with Frame and Handle)
     glm::vec3 doorFramePos = glm::vec3(2.5f, 0.0f, -5.0f);
     glm::vec3 frameColor = glm::vec3(0.22f, 0.12f, 0.06f);  // Dark walnut frame
     glm::vec3 doorColor = glm::vec3(0.45f, 0.28f, 0.15f);   // Rich teak door
@@ -264,20 +253,15 @@ void drawScene(Shader& shader, glm::mat4 identity) {
     glm::mat4 handleTransform = glm::rotate(doorHinge, glm::radians(-doorAngle), glm::vec3(0.0f, 1.0f, 0.0f));
     cube->draw(shader, handleTransform, 0.2f, 1.2f, 0.15f, 0.0f, 0.0f, 90.0f, 0.3f, 0.05f, 0.05f, handleColor);
 
-
-    // Ceiling lamp
-
+    // 6. CEILING LAMP
     ceilingLamp->draw(shader, identity, 1.5f, 4.0f, 1.0f, lampRotation, lampSwingAngle);
-
-
-
 }
 
 void render() {
     ourShader->use();
 
     glm::mat4 identity = glm::mat4(1.0f);
-
+    
     // Viewport dimensions (half width, half height)
     int halfW = SCR_WIDTH / 2;
     int halfH = SCR_HEIGHT / 2;
@@ -290,14 +274,14 @@ void render() {
     glScissor(0, halfH, halfW, halfH);
     glEnable(GL_SCISSOR_TEST);
     glClear(GL_DEPTH_BUFFER_BIT);
-
+    
     {
         // Isometric camera position (elevated corner view)
         glm::vec3 isoPos = glm::vec3(12.0f, 10.0f, 12.0f);
         glm::vec3 isoTarget = glm::vec3(0.0f, 1.0f, 0.0f);
         glm::mat4 isoView = glm::lookAt(isoPos, isoTarget, glm::vec3(0.0f, 1.0f, 0.0f));
         glm::mat4 isoProj = glm::perspective(glm::radians(45.0f), aspect, 0.1f, 100.0f);
-
+        
         ourShader->setMat4("projection", isoProj);
         ourShader->setMat4("view", isoView);
         setupLighting(*ourShader, isoPos);
@@ -310,14 +294,14 @@ void render() {
     glViewport(halfW, halfH, halfW, halfH);
     glScissor(halfW, halfH, halfW, halfH);
     glClear(GL_DEPTH_BUFFER_BIT);
-
+    
     {
         // Top-down view
         glm::vec3 topPos = glm::vec3(0.0f, 15.0f, 0.01f);
         glm::vec3 topTarget = glm::vec3(0.0f, 0.0f, 0.0f);
         glm::mat4 topView = glm::lookAt(topPos, topTarget, glm::vec3(0.0f, 0.0f, -1.0f));
         glm::mat4 topProj = glm::perspective(glm::radians(45.0f), aspect, 0.1f, 100.0f);
-
+        
         ourShader->setMat4("projection", topProj);
         ourShader->setMat4("view", topView);
         setupLighting(*ourShader, topPos);
@@ -330,14 +314,14 @@ void render() {
     glViewport(0, 0, halfW, halfH);
     glScissor(0, 0, halfW, halfH);
     glClear(GL_DEPTH_BUFFER_BIT);
-
+    
     {
-        // Front view (looking at the beds)
+        // Front view (looking at the front wall/teacher's desk)
         glm::vec3 frontPos = glm::vec3(0.0f, 2.0f, 10.0f);
-        glm::vec3 frontTarget = glm::vec3(0.0f, 1.0f, -2.0f);
+        glm::vec3 frontTarget = glm::vec3(0.0f, 1.5f, -5.0f);
         glm::mat4 frontView = glm::lookAt(frontPos, frontTarget, glm::vec3(0.0f, 1.0f, 0.0f));
         glm::mat4 frontProj = glm::perspective(glm::radians(45.0f), aspect, 0.1f, 100.0f);
-
+        
         ourShader->setMat4("projection", frontProj);
         ourShader->setMat4("view", frontView);
         setupLighting(*ourShader, frontPos);
@@ -350,12 +334,12 @@ void render() {
     glViewport(halfW, 0, halfW, halfH);
     glScissor(halfW, 0, halfW, halfH);
     glClear(GL_DEPTH_BUFFER_BIT);
-
+    
     {
         // User-controlled camera (inside view)
         glm::mat4 insideView = camera.GetViewMatrix();
         glm::mat4 insideProj = glm::perspective(glm::radians(camera.Zoom), aspect, 0.1f, 100.0f);
-
+        
         ourShader->setMat4("projection", insideProj);
         ourShader->setMat4("view", insideView);
         setupLighting(*ourShader, camera.Position);
@@ -369,17 +353,17 @@ void cleanup() {
     delete ourShader;
     delete cube;
     delete room;
-    delete masterBed;
-    delete guestBed;
-    delete bedsideTable;
-  
+    delete teacherTable;
+    delete teacherChair;
+    delete studentTable;
+    delete studentChair;
+    delete monitor;
     delete ceilingLamp;
-    delete bedsideLamp;
-    delete bedroomWindow;
+    delete classroomWindow;
 }
 
 int main() {
-    Application app(SCR_WIDTH, SCR_HEIGHT, "Bedroom Scene with Beds");
+    Application app(SCR_WIDTH, SCR_HEIGHT, "Assignment: 3D Lab");
 
     if (!app.initialize()) {
         return -1;
@@ -452,7 +436,6 @@ void processInput(GLFWwindow* window, float deltaTime)
         lampSwingAngle -= 50.0f * deltaTime;
         if (lampSwingAngle < 0.0f) lampSwingAngle = 0.0f;
     }
-
 
     // Door Control (Key Space for easy access, or define custom)
     static bool spacePressed = false;
@@ -538,5 +521,4 @@ void processInput(GLFWwindow* window, float deltaTime)
         camera.Position = glm::vec3(camX, 5.0f, camZ);
         camera.updateCameraVectors();
     }
-
 }
