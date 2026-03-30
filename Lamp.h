@@ -70,7 +70,7 @@ public:
         // Lamp shade at the bottom of the rod
         glm::mat4 shadeBase = glm::translate(swingBase, glm::vec3(0.0f, -rodLength, 0.0f));
         shadeBase = glm::rotate(shadeBase, glm::radians(lampRotation), glm::vec3(0.0f, 1.0f, 0.0f));
-
+        
         // Outer shade (lampshade housing)
         cube.draw(shader, shadeBase, -shadeWidth / 2.0f, -shadeHeight, -shadeDepth / 2.0f,
             0.0f, 0.0f, 0.0f,

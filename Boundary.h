@@ -1,3 +1,4 @@
+#ifndef BOUNDARY_H
 #define BOUNDARY_H
 
 #include <glm/glm.hpp>
@@ -24,7 +25,7 @@ public:
         roomHeight = 4.0f;
         wallThickness = 0.1f;
         wallColor = glm::vec3(0.65f, 0.67f, 0.68f); // Concrete gray for walls
-        floorColor = glm::vec3(0.75f, 0.65f, 0.55f); // Warm brown wooden floor
+        floorColor = glm::vec3(0.55f, 0.35f, 0.2f); // Warm brown wooden floor
     }
 
     // Constructor with custom dimensions and colors
@@ -89,3 +90,4 @@ public:
     }
 };
 
+#endif

@@ -34,7 +34,7 @@ public:
         glm::mat4 m = glm::scale(rZ, glm::vec3(sx, sy, sz));
 
         shader.setMat4("model", m);
-
+        
         // Set material properties based on color
         shader.setVec3("material.ambient", colorVec * 0.3f);
         shader.setVec3("material.diffuse", colorVec);
@@ -59,38 +59,38 @@ private:
             1.0f, 0.0f, 0.0f,    0.0f,  0.0f, -1.0f,
             1.0f, 1.0f, 0.0f,    0.0f,  0.0f, -1.0f,
             0.0f, 1.0f, 0.0f,    0.0f,  0.0f, -1.0f,
-
+            
             // Back face (z = 1, normal pointing +Z)
             0.0f, 0.0f, 1.0f,    0.0f,  0.0f,  1.0f,
             1.0f, 0.0f, 1.0f,    0.0f,  0.0f,  1.0f,
             1.0f, 1.0f, 1.0f,    0.0f,  0.0f,  1.0f,
             0.0f, 1.0f, 1.0f,    0.0f,  0.0f,  1.0f,
-
+            
             // Bottom face (y = 0, normal pointing -Y)
             0.0f, 0.0f, 0.0f,    0.0f, -1.0f,  0.0f,
             1.0f, 0.0f, 0.0f,    0.0f, -1.0f,  0.0f,
             1.0f, 0.0f, 1.0f,    0.0f, -1.0f,  0.0f,
             0.0f, 0.0f, 1.0f,    0.0f, -1.0f,  0.0f,
-
+            
             // Top face (y = 1, normal pointing +Y)
             0.0f, 1.0f, 0.0f,    0.0f,  1.0f,  0.0f,
             1.0f, 1.0f, 0.0f,    0.0f,  1.0f,  0.0f,
             1.0f, 1.0f, 1.0f,    0.0f,  1.0f,  0.0f,
             0.0f, 1.0f, 1.0f,    0.0f,  1.0f,  0.0f,
-
+            
             // Left face (x = 0, normal pointing -X)
             0.0f, 0.0f, 0.0f,   -1.0f,  0.0f,  0.0f,
             0.0f, 0.0f, 1.0f,   -1.0f,  0.0f,  0.0f,
             0.0f, 1.0f, 1.0f,   -1.0f,  0.0f,  0.0f,
             0.0f, 1.0f, 0.0f,   -1.0f,  0.0f,  0.0f,
-
+            
             // Right face (x = 1, normal pointing +X)
             1.0f, 0.0f, 0.0f,    1.0f,  0.0f,  0.0f,
             1.0f, 0.0f, 1.0f,    1.0f,  0.0f,  0.0f,
             1.0f, 1.0f, 1.0f,    1.0f,  0.0f,  0.0f,
             1.0f, 1.0f, 0.0f,    1.0f,  0.0f,  0.0f,
         };
-
+        
         // Indices for each face (6 faces * 2 triangles * 3 vertices)
         unsigned int indices[] = {
             // Front face
@@ -120,7 +120,7 @@ private:
         // Position attribute (location = 0)
         glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
         glEnableVertexAttribArray(0);
-
+        
         // Normal attribute (location = 1)
         glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
         glEnableVertexAttribArray(1);

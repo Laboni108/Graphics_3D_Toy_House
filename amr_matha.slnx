@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="amr_matha/amr_matha.vcxproj" Id="826e30d1-c044-4c83-89aa-0ddfde361123" />
+</Solution>
